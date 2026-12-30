@@ -1,0 +1,22 @@
+name: Test
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  install:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Install and start
+        shell: pwsh
+        run: |
+          iex "& {$(irm get.scoop.sh)} -RunAsAdmin"
+          $env:PATH = "$HOME\scoop\shims;$env:PATH"
+          scoop install "$PWD\bucket\consilium.json"
+          $p = Start-Process -FilePath "$HOME\scoop\apps\consilium\current\Consilium.exe" -ArgumentList '--shots', 'shots' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { exit 1 }
+          if ((Get-ChildItem shots -Filter *.png).Count -lt 4) { exit 1 }

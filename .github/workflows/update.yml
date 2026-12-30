@@ -1,0 +1,19 @@
+name: Update
+# Takes the manifest that each Consilium release carries.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 */6 * * *"
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - run: curl -fsSL -o bucket/consilium.json https://github.com/draconitic-labs/consilium/releases/latest/download/consilium.json
+      - run: |
+          git diff --quiet && exit 0
+          version=$(python3 -c "import json; print(json.load(open('bucket/consilium.json'))['version'])")
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -am "consilium $version"
+          git push
